@@ -6,7 +6,7 @@ class ProductSerializer
 
   attribute :image_url do |product|
     if product.image.attached?
-      Rails.application.routes.url_helpers.rails_storage_proxy_url(product.image, only_path: false)
+      Rails.application.routes.url_helpers.rails_storage_proxy_path(product.image, only_path: true)
     end
   end
 

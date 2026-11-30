@@ -169,11 +169,17 @@ ActiveAdmin.register Product do
     f.inputs "Imagen y presencia visual" do
       f.input :image,
               as: :file,
-              label: "Subir imagen principal"
+              label: "Subir imagen principal",
+              hint: (if f.object.persisted? && f.object.image.attached? && f.object.image.blob.persisted?
+                image_tag(f.object.image, style: "width:180px; border-radius:18px; border:1px solid #e5e7eb;")
+                     else
+                "Formatos permitidos: JPEG, PNG o WebP (máx. 5 MB). La vista previa aparece después de guardar una imagen válida."
+                     end)
       f.input :model_url,
               as: :file,
-              label: "Modelo 3D (.glb/.gltf)",
-              hint: "Archivo .glb o .gltf para vista 3D en tienda (máx. 15 MB)"
+              label: "Modelo 3D",
+              input_html: { accept: ".glb,.gltf,.obj,.fbx,.stl,.ply,.dae,.3ds,.3mf,.amf,.usd,.usda,.usdc,.usdz" },
+              hint: "Formatos 3D comunes: GLB, GLTF, OBJ, FBX, STL, PLY, DAE, 3DS, 3MF, AMF y USD (máx. 15 MB). Sube modelos autocontenidos; las texturas o archivos externos asociados no se adjuntan por separado."
     end
 
     f.inputs "Tallas" do

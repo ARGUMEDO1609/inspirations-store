@@ -1,16 +1,82 @@
-import React, { useRef, useEffect } from 'react';
-import { Canvas, extend } from '@react-three/fiber';
-import { OrbitControls, Environment, Html, useGLTF } from '@react-three/drei';
+import React, { useRef, useEffect, useMemo } from 'react';
+import { Canvas, extend, useLoader } from '@react-three/fiber';
+import { Environment } from '@react-three/drei';
 import * as THREE from 'three';
+import { AMFLoader } from 'three/addons/loaders/AMFLoader.js';
+import { ColladaLoader } from 'three/addons/loaders/ColladaLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { TDSLoader } from 'three/addons/loaders/TDSLoader.js';
+import { ThreeMFLoader } from 'three/addons/loaders/3MFLoader.js';
+import { USDLoader } from 'three/addons/loaders/USDLoader.js';
 
 extend({ THREE });
 
+const MODEL_LOADERS = {
+  glb: GLTFLoader,
+  gltf: GLTFLoader,
+  obj: OBJLoader,
+  fbx: FBXLoader,
+  stl: STLLoader,
+  ply: PLYLoader,
+  dae: ColladaLoader,
+  '3ds': TDSLoader,
+  '3mf': ThreeMFLoader,
+  amf: AMFLoader,
+  usd: USDLoader,
+  usda: USDLoader,
+  usdc: USDLoader,
+  usdz: USDLoader
+};
+
+function getModelExtension(url) {
+  const path = url.split(/[?#]/, 1)[0];
+  return path.split('.').pop()?.toLowerCase();
+}
+
 function Model({ url, rotation = [0, 0, 0], scale = 1 }) {
   const group = useRef();
-  const { scene } = useGLTF(url);
-  
+  const extension = getModelExtension(url);
+  const Loader = MODEL_LOADERS[extension];
+
+  if (!Loader) {
+    throw new Error(`Formato 3D no compatible: .${extension || 'desconocido'}`);
+  }
+
+  const loadedModel = useLoader(Loader, url);
+  const scene = loadedModel.scene || loadedModel.scenes?.[0] || loadedModel;
+  const object = useMemo(() => {
+    let modelObject = scene;
+    if (scene.isBufferGeometry) {
+      if (!scene.attributes.normal) scene.computeVertexNormals();
+      modelObject = new THREE.Mesh(
+        scene,
+        new THREE.MeshStandardMaterial({ color: '#c8b9a4', metalness: 0.15, roughness: 0.7 })
+      );
+    }
+
+    if (!['glb', 'gltf'].includes(extension) && modelObject.isObject3D) {
+      modelObject.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(modelObject);
+      const size = bounds.getSize(new THREE.Vector3());
+      const largestDimension = Math.max(size.x, size.y, size.z);
+
+      if (largestDimension > 0) {
+        modelObject.position.sub(bounds.getCenter(new THREE.Vector3()));
+        modelObject.scale.multiplyScalar(2 / largestDimension);
+      }
+    }
+
+    return modelObject;
+  }, [scene, extension]);
+
   useEffect(() => {
-    scene.traverse((child) => {
+    if (!object.traverse) return;
+
+    object.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
@@ -20,11 +86,11 @@ function Model({ url, rotation = [0, 0, 0], scale = 1 }) {
         }
       }
     });
-  }, [scene]);
+  }, [object]);
 
   return (
     <group ref={group} rotation={rotation} scale={scale}>
-      <primitive object={scene} />
+      <primitive object={object} />
     </group>
   );
 }
@@ -100,4 +166,3 @@ export default function Product3DViewer({
     </div>
   );
 }
-

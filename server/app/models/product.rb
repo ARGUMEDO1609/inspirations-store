@@ -68,8 +68,9 @@ class Product < ApplicationRecord
   def acceptable_model_url
     return unless model_url.attached?
 
-    unless model_url.content_type.in?(%w[model/gltf-binary model/gltf+json application/octet-stream])
-      errors.add(:model_url, "debe ser un archivo .glb o .gltf")
+    supported_model_extensions = %w[glb gltf obj fbx stl ply dae 3ds 3mf amf usd usda usdc usdz]
+    unless model_url.filename.extension.to_s.downcase.in?(supported_model_extensions)
+      errors.add(:model_url, "debe ser un modelo 3D compatible (.glb, .gltf, .obj, .fbx, .stl, .ply, .dae, .3ds, .3mf, .amf o .usd/.usdz)")
     end
 
     if model_url.byte_size > 15.megabytes
