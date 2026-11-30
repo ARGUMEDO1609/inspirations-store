@@ -25,16 +25,26 @@
 /tmp/*
 !/log/.keep
 !/tmp/.keep
+/server/log/*
+!/server/log/.keep
+/server/tmp/*
+!/server/tmp/.keep
 
 # Ignore pidfiles, but keep the directory.
 /tmp/pids/*
 !/tmp/pids/.keep
+/server/tmp/pids/*
+!/server/tmp/pids/.keep
 
 # Ignore storage (uploaded files in development and any SQLite databases).
 /storage/*
 !/storage/.keep
+/server/storage/*
+!/server/storage/.keep
 /tmp/storage/*
 !/tmp/storage/.keep
+/server/tmp/storage/*
+!/server/tmp/storage/.keep
 
 # Ignore assets.
 /node_modules/
@@ -47,6 +57,7 @@
 /public/assets
 /server/public/assets/
 /server/public/storefront/
+/server/public/storage
 
 # Ignore CI service files.
 /.github

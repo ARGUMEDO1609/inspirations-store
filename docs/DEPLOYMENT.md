@@ -5,6 +5,7 @@
 - Un Web Service Rails sirve la tienda React compilada, API, ActiveAdmin y Action Cable.
 - Render Postgres guarda los datos de la aplicación.
 - Un disco persistente montado en `/rails/storage` guarda uploads de Active Storage.
+- El contexto Docker excluye los uploads locales, logs y temporales de desarrollo; no se empaquetan datos locales en la imagen.
 - Render Key Value provee Redis para Rack::Attack; se mantiene para no debilitar el rate limit de producción.
 - En desarrollo, Vite y Rails siguen siendo procesos separados para HMR.
 
@@ -26,7 +27,8 @@ varias instancias con ese disco adjunto.
 1. Sube el repositorio a GitHub sin `.env`, claves ni archivos secretos.
 2. En Render, elige **New > Blueprint** y conecta el repositorio.
 3. Configura el Blueprint path como `render.monolith.yaml`.
-4. Revisa los tres recursos y planes mostrados antes de confirmar. Render pedirá
+4. Deja que Render valide el Blueprint. Revisa los tres recursos y planes
+   mostrados antes de confirmar. Render pedirá
    valores para las variables marcadas `sync: false`.
 5. Completa estas variables secretas:
    - `RAILS_MASTER_KEY`: contenido de `server/config/master.key`.

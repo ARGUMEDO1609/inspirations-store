@@ -13,6 +13,7 @@ services:
     autoDeployTrigger: off
     buildFilter:
       paths:
+        - .dockerignore
         - server/**
         - house/**
         - render.monolith.yaml

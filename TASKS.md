@@ -114,6 +114,7 @@ inspiration-store/
 ### Despliegue Render
 - [x] Preparar `render.monolith.yaml` aislado con un Web Service Rails que construye React desde la raíz y disco persistente para Active Storage; conservar intactos `render.yaml` y los recursos actuales.
 - [x] Documentar planes, variables, validación y migración segura de base de datos e imágenes en `docs/DEPLOYMENT.md`.
+- [x] Excluir uploads, logs, temporales y el enlace local de `/storage` del contexto Docker de producción.
 - [ ] Crear los recursos en Render después de revisar y aprobar los cargos de Web Service, PostgreSQL, Key Value y disco.
 - [ ] Migrar y verificar una copia de PostgreSQL y Active Storage antes de mover el dominio o tráfico; mantener disponible el servicio anterior para rollback.
 
