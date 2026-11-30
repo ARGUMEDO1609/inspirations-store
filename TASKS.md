@@ -19,6 +19,8 @@ inspiration-store/
 - **Testing:** RSpec, FactoryBot, Shoulda Matchers
 - **CI:** bin/ci runs rubocop, brakeman, rspec, eslint, vite build
 
+**Arquitectura de despliegue:** producción compila `house/` dentro de la imagen Rails; Rails sirve tienda, API, ActiveAdmin y Action Cable desde el mismo origen. PostgreSQL y el almacenamiento persistente de Active Storage siguen siendo servicios/datos externos.
+
 ---
 
 ## Current Status
@@ -31,8 +33,8 @@ inspiration-store/
 ✅ **Polymorphic associations:** Reviews, Notes, Addresses on User/Order/Product  
 ✅ **Security hardening:** Rack::Attack, CSP, file validation, XSS sanitization  
 ✅ **Stimulus refresh fix:** ActiveAdmin Turbo navigation works correctly  
-✅ **All tests passing:** 155 RSpec examples, 0 failures  
-✅ **CI green:** rubocop, brakeman, rspec, eslint, vite build
+✅ **Last recorded CI baseline:** 155 RSpec examples, RuboCop, Brakeman, ESLint and Vite build passed (2026-08-30; rerun after current changes is pending)
+✅ **Recent checks:** frontend lint/build, Rails route syntax and Docker Compose configuration pass
 
 ---
 
@@ -98,6 +100,23 @@ inspiration-store/
 
 ## Active Work / In Progress
 
+### Monolito y desarrollo local
+- [x] Integrar el build React en la imagen Rails de producción; servir rutas SPA desde Rails.
+- [x] Unificar producción en un despliegue de aplicación Rails; actualizar Compose y guías.
+- [x] Mantener Vite HMR en desarrollo y reenviar API, Action Cable, Active Storage, assets y Admin a Rails.
+- [x] Redirigir `/` de Rails a Vite en desarrollo y servir el frontend integrado en producción.
+- [x] Mostrar vista previa de la imagen adjunta al editar un producto en ActiveAdmin.
+- [x] Evitar `Cannot get a signed_id for a new record` al re-renderizar el formulario de edición con una imagen inválida; la vista previa solo genera URL para blobs persistidos.
+- [ ] Resolver `502 Bad Gateway` de Vite para `/api/v1/current_user`, `/categories` y `/products`. El proxy local está configurado a `http://127.0.0.1:3000`; Docker usa `http://backend:3000`. Un 502 en todas las rutas indica que Vite no logra conectar con Rails (backend detenido, error al arrancar o destino de proxy incorrecto). Los logs disponibles muestran Rails respondiendo 200 a API el 22-Nov 13:18–13:19 y no contienen las solicitudes nuevas del error actual; en el entorno de inspección no hay servicio alcanzable en `127.0.0.1:3000`. Revisar el arranque/log del proceso `api`/servicio `backend` en el mismo entorno donde corre Vite y confirmar que Rails escucha en 3000. No se cambió el proxy porque el destino ya coincide con `bin/dev` local.
+- [ ] Resolver imágenes que no cargan ni en tienda ni en ActiveAdmin. Causa confirmada: la ruta comodín de React interceptaba endpoints de Active Storage. Se añadieron rutas explícitas de blobs, representations y `disk#show` antes del comodín en `server/config/routes.rb`; `rails routes -g active_storage` confirma el orden. El blob 88 (`OIP (3).webp`) existe y Rails genera 302 a la ruta disk. Los serializers de producto y categoría ahora generan rutas proxy relativas de Active Storage, igual que el admin usa rutas Rails y el carrito ya usaba proxy. Falta reiniciar Rails y validar tienda y admin en navegador; revisar cualquier imagen antigua que aún dé 404. No mover ni borrar blobs.
+- [ ] Verificar manualmente el flujo completo local tras reiniciar `bin/dev`: tienda en `localhost:5173`, API proxy, login, imágenes, Action Cable y `/admin`.
+
+### Despliegue Render
+- [x] Preparar `render.monolith.yaml` aislado con un Web Service Rails que construye React desde la raíz y disco persistente para Active Storage; conservar intactos `render.yaml` y los recursos actuales.
+- [x] Documentar planes, variables, validación y migración segura de base de datos e imágenes en `docs/DEPLOYMENT.md`.
+- [ ] Crear los recursos en Render después de revisar y aprobar los cargos de Web Service, PostgreSQL, Key Value y disco.
+- [ ] Migrar y verificar una copia de PostgreSQL y Active Storage antes de mover el dominio o tráfico; mantener disponible el servicio anterior para rollback.
+
 ### Testing Improvements
 - [ ] Run `bin/ci` as standard pre-push gate
 - [x] Add request specs for CartItems edge cases (empty cart, variant stock, quantities)
@@ -109,6 +128,7 @@ inspiration-store/
 - [x] Fix Framer Motion animations (scale bug, double animation, layout perf, AnimatePresence)
 - [x] Optimize 3D viewer (lazy load on click, isolated chunk)
 - [x] Improve loading skeletons on Gallery/ProductDetail
+- [x] Volver al inicio de la página al cambiar de ruta en la tienda (incluye abrir productos e iniciar sesión).
 - [ ] Accessibility audit (ARIA labels, focus management)
 
 ### Backend Hardening
@@ -186,7 +206,7 @@ inspiration-store/
 # Setup (run once)
 bin/setup
 
-# Development (runs both)
+# Development (Vite HMR + Rails API)
 bin/dev
 
 # Backend only
@@ -210,8 +230,8 @@ cd house && npm run lint && npm run build
 # Database
 cd server && rails db:migrate && rails db:seed
 
-# Deploy frontend
-bin/thrust  # → Vercel
+# Production deploy
+# Follow docs/DEPLOYMENT.md; Rails image serves the compiled React storefront.
 ```
 
 ---
@@ -235,7 +255,8 @@ RAILS_LOG_LEVEL=debug
 
 ### Frontend (`house/.env`)
 ```bash
-VITE_API_URL=http://localhost:3000
+# Optional in Docker development; local bin/dev defaults to 127.0.0.1:3000
+VITE_PROXY_TARGET=http://backend:3000
 ```
 
 ---
@@ -249,6 +270,6 @@ VITE_API_URL=http://localhost:3000
 
 ---
 
-*Last updated: 2026-08-30*
-*All CI checks passing: rspec (155), rubocop, brakeman, eslint, vite build*
+*Last updated: 2026-11-20*
+*Recent validation: frontend lint/build, Rails route syntax, and Docker Compose configuration pass; full local browser flow remains pending.*
 *Security hardening: Rack::Attack, CSP, file validation, XSS sanitization, Stimulus fix, webhook idempotency, Sentry error tracking, correlation IDs*
