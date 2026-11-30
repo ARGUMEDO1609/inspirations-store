@@ -1,0 +1,83 @@
+# Isolated Render Blueprint for the Rails + React monolith.
+# This deliberately uses new resource names so it won't replace the existing
+# inspirations-store-api deployment or its database configuration.
+services:
+  - type: web
+    name: inspirations-store-monolith
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    dockerCommand: ./bin/thrust ./bin/rails server
+    healthCheckPath: /up
+    autoDeployTrigger: off
+    buildFilter:
+      paths:
+        - server/**
+        - house/**
+        - render.monolith.yaml
+    disk:
+      name: inspirations-store-monolith-uploads
+      mountPath: /rails/storage
+      sizeGB: 5
+    envVars:
+      - key: RAILS_ENV
+        value: production
+      - key: RACK_ENV
+        value: production
+      - key: RAILS_SERVE_STATIC_FILES
+        value: "true"
+      - key: RAILS_LOG_LEVEL
+        value: info
+      - key: HTTP_PORT
+        value: "10000"
+      - key: SOLID_QUEUE_IN_PUMA
+        value: "true"
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      - key: DEVISE_JWT_SECRET_KEY
+        generateValue: true
+      - key: RAILS_MASTER_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: inspirations-store-monolith-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: inspirations-store-monolith-cache
+          property: connectionString
+      - key: FRONTEND_URL
+        value: https://inspirations-store-monolith.onrender.com
+      - key: BACKEND_URL
+        value: https://inspirations-store-monolith.onrender.com
+      - key: APP_HOST
+        value: inspirations-store-monolith.onrender.com
+      - key: CORS_ORIGINS
+        value: https://inspirations-store-monolith.onrender.com
+      - key: WOMPI_PUBLIC_KEY
+        sync: false
+      - key: WOMPI_INTEGRITY_KEY
+        sync: false
+      - key: WOMPI_EVENT_SECRET
+        sync: false
+      - key: WOMPI_CURRENCY
+        value: COP
+      - key: WOMPI_FAKE_MODE
+        value: "false"
+
+  - type: keyvalue
+    name: inspirations-store-monolith-cache
+    plan: starter
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []
+
+databases:
+  - name: inspirations-store-monolith-db
+    databaseName: inspiration_store_production
+    user: inspiration_store
+    plan: basic-256mb
+    postgresMajorVersion: "18"
+    diskSizeGB: 5
+    ipAllowList: []

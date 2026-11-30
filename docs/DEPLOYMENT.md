@@ -1,61 +1,78 @@
-# Inspiration Store — Deploy Guide
+# Deploy del monolito en Render
 
-## Frontend (Vercel)
+## Arquitectura preparada
 
-### Configuración en Vercel Dashboard
-1. **Import** → GitHub repo `inspiration-store`
-2. **Root Directory:** `house`
-3. **Framework Preset:** Vite
-4. **Build Command:** `npm install && npm run build`
-5. **Output Directory:** `dist`
+- Un Web Service Rails sirve la tienda React compilada, API, ActiveAdmin y Action Cable.
+- Render Postgres guarda los datos de la aplicación.
+- Un disco persistente montado en `/rails/storage` guarda uploads de Active Storage.
+- Render Key Value provee Redis para Rack::Attack; se mantiene para no debilitar el rate limit de producción.
+- En desarrollo, Vite y Rails siguen siendo procesos separados para HMR.
 
-### Variables de entorno en Vercel
-```
-VITE_API_URL=https://tu-backend.up.railway.app
-VITE_CABLE_URL=wss://tu-backend.up.railway.app/cable
-```
+El Blueprint aislado está en `render.monolith.yaml`. Conserva `render.yaml` y los
+recursos actuales sin cambios. Usa nombres nuevos para que la preparación no
+reemplace el servicio actual.
 
-## Backend (Railway)
+## Costos y persistencia
 
-### Setup inicial
-1. railway.app → **New Project → Deploy from GitHub repo**
-2. Root Directory: `server`
-3. Settings → Builder: **Dockerfile**
-4. Start Command: `cd server && bundle exec rails server -b 0.0.0.0 -p $PORT`
+La configuración usa planes pagos porque Render no permite discos persistentes
+en el plan gratuito. El Blueprint declara Web Service Starter, Key Value Starter,
+Postgres Basic 256 MB y un disco de 5 GB. Revisa los precios y el total en Render
+antes de aprobar la creación; el disco se factura por separado. Los despliegues
+del servicio con disco tienen una breve interrupción y no se pueden escalar a
+varias instancias con ese disco adjunto.
 
-### Variables de entorno
-Ver `server/.env.production` para la lista completa.
+## Crear un entorno aislado
 
-**Requeridas:**
-```
-RAILS_ENV=production
-RACK_ENV=production
-SECRET_KEY_BASE=<generar con: openssl rand -hex 64>
-DEVISE_JWT_SECRET_KEY=<generar con: openssl rand -hex 64>
-DATABASE_URL=<viene de PostgreSQL addon>
-WOMPI_PUBLIC_KEY=<configurar-en-el-proveedor>
-WOMPI_INTEGRITY_KEY=<configurar-en-el-proveedor>
-WOMPI_EVENT_SECRET=<configurar-en-el-proveedor>
-WOMPI_CURRENCY=COP
-WOMPI_FAKE_MODE=false
-FRONTEND_URL=https://inspirations-store.vercel.app
-APP_HOST=inspirations-store.vercel.app
-CORS_ORIGINS=https://inspirations-store.vercel.app
-```
+1. Sube el repositorio a GitHub sin `.env`, claves ni archivos secretos.
+2. En Render, elige **New > Blueprint** y conecta el repositorio.
+3. Configura el Blueprint path como `render.monolith.yaml`.
+4. Revisa los tres recursos y planes mostrados antes de confirmar. Render pedirá
+   valores para las variables marcadas `sync: false`.
+5. Completa estas variables secretas:
+   - `RAILS_MASTER_KEY`: contenido de `server/config/master.key`.
+   - `WOMPI_PUBLIC_KEY`, `WOMPI_INTEGRITY_KEY` y `WOMPI_EVENT_SECRET`: credenciales
+     de producción de Wompi. No habilites modo falso en producción.
+6. Crea los recursos y espera a que el servicio responda en `/up`.
 
-### PostgreSQL
-En Railway: **New → Database → PostgreSQL**
-- `DATABASE_URL` se genera automáticamente.
+El Dockerfile construye React desde la raíz del repositorio. El entrypoint ejecuta
+`db:prepare`; Rails sirve la aplicación en el puerto de Render. El nombre inicial
+del host es `inspirations-store-monolith.onrender.com`.
 
-### Verificar deploy
-Visitá: `https://tu-backend.up.railway.app/api/v1/health`
+## Migrar los datos antes de cambiar el dominio
 
-## Post-deploy
-1. Actualizar `VITE_API_URL` en Vercel con la URL de Railway
-2. Hacer redeploy en Vercel
-3. Probar login, carrito, checkout
+El nuevo Blueprint crea una base PostgreSQL y un disco vacíos. No copia los datos
+ni las imágenes del despliegue anterior.
 
-## Limitaciones conocidas
-- **Action Cable:** WebSocket no persiste en Vercel/Railway serverless
-- **Cold starts:** Primer request después de inactividad tarda 3-5s
-- **Imágenes:** Si usás ActiveStorage local, configurar S3/R2 después
+1. Conserva activo el despliegue actual mientras preparas el nuevo.
+2. Haz un backup de PostgreSQL y de los archivos Active Storage del entorno actual.
+3. Restaura el backup de la base en la nueva base de Render y copia los archivos
+   de Active Storage al disco nuevo, conservando exactamente las claves de blob.
+4. Verifica `/up`, `/api/v1/health`, `/admin`, inicio de sesión, catálogo, imágenes,
+   checkout, webhook Wompi y Action Cable en el host nuevo.
+5. Solo después de validar los datos, cambia el dominio o el tráfico al servicio
+   nuevo. Mantén el despliegue anterior disponible para volver atrás hasta confirmar
+   que la nueva versión funciona.
+
+No ejecutes `db:seed` sobre una base que ya tenga los datos migrados, salvo que
+hayas revisado que las semillas sean idempotentes.
+
+## Dominio y Wompi
+
+Si usas un dominio propio, configúralo en el servicio y actualiza estas variables
+para usar el mismo origen HTTPS:
+
+- `APP_HOST`: hostname sin protocolo.
+- `FRONTEND_URL`, `BACKEND_URL` y `CORS_ORIGINS`: origen `https://` completo.
+
+Configura el webhook de Wompi como
+`https://TU_DOMINIO/api/v1/webhooks/wompi`.
+
+## Límites conocidos
+
+- Un disco persistente de Render solo lo puede usar una instancia del servicio;
+  esto mantiene la topología simple, pero impide escalar horizontalmente ese Web
+  Service.
+- PostgreSQL y Key Value son servicios administrados separados, aunque el código
+  de la aplicación se despliegue como un solo Web Service.
+- Render Free no conserva el filesystem de la aplicación entre deploys; no sirve
+  para guardar uploads locales de Active Storage.
