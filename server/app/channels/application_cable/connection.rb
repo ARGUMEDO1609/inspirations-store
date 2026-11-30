@@ -10,23 +10,29 @@ module ApplicationCable
 
     private
 
+    # Signed-in users connect with a token encoding their id ("sub"). Guests
+    # connect with a token encoding "guest: true"; they get current_user = nil
+    # and may only subscribe to public channels (StoreChannel) — the private
+    # channels reject subscriptions without a user.
     def find_verified_user
       token = token_from_request
       return reject_unauthorized_connection if token.blank?
 
-      user_id = verify_ws_token(token)
-      user = User.find_by(id: user_id)
-      user || reject_unauthorized_connection
+      payload = decode_ws_token(token)
+      return reject_unauthorized_connection if payload.blank?
+      return nil if payload["guest"]
+
+      User.find_by(id: payload["sub"]) || reject_unauthorized_connection
     end
 
-    def verify_ws_token(token)
+    def decode_ws_token(token)
       payload, = JWT.decode(
         token,
         Rails.application.secret_key_base,
         true,
         algorithm: "HS256"
       )
-      payload["sub"]
+      payload
     rescue JWT::ExpiredSignature, JWT::DecodeError
       nil
     end
