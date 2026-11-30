@@ -33,8 +33,8 @@ inspiration-store/
 ✅ **Polymorphic associations:** Reviews, Notes, Addresses on User/Order/Product  
 ✅ **Security hardening:** Rack::Attack, CSP, file validation, XSS sanitization  
 ✅ **Stimulus refresh fix:** ActiveAdmin Turbo navigation works correctly  
-✅ **Last recorded CI baseline:** 155 RSpec examples, RuboCop, Brakeman, ESLint and Vite build passed (2026-08-30; rerun after current changes is pending)
-✅ **Recent checks:** frontend lint/build, Rails route syntax and Docker Compose configuration pass
+✅ **Last recorded CI baseline:** 155 RSpec examples, RuboCop, Brakeman, ESLint and Vite build passed (2026-08-30)
+✅ **Recent checks (2026-11-30):** 163 RSpec examples passed against a clean temporary PostgreSQL database; frontend lint/build and `render.monolith.yaml` syntax passed. Full `bin/ci` (including RuboCop and Brakeman) remains pending.
 
 ---
 
