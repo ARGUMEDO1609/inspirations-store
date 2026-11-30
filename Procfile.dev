@@ -1,3 +1,4 @@
+# Development runs Vite for HMR and Rails for API/admin; Vite proxies backend requests.
 web: cd house && npm run dev
 # Build the ActiveAdmin stylesheet before starting Rails so a clean dev boot works.
-api: cd server && npm run build:css && rails s -p 3000
+api: cd server && npm run build:css && bundle exec rails s -p 3000

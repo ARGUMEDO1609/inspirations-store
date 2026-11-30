@@ -1,8 +1,13 @@
 import { createConsumer } from '@rails/actioncable';
 import api, { API_URL } from './axios';
 
-const defaultCableUrl = () => API_URL.replace(/^http/, 'ws') + '/cable';
-const cableUrl = import.meta.env.VITE_CABLE_URL || defaultCableUrl();
+const defaultCableUrl = () => {
+  const socketOrigin = API_URL.replace(/^http/, 'ws');
+  return `${socketOrigin}/cable`;
+};
+const cableUrl = import.meta.env.DEV
+  ? defaultCableUrl()
+  : import.meta.env.VITE_CABLE_URL || defaultCableUrl();
 let cachedConsumer = null;
 
 // Fetch a short-lived token from POST /cable_token (the session cookie is sent

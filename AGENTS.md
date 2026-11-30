@@ -14,12 +14,12 @@ Run commands from the repository root unless a directory is shown.
 - `bin/setup` installs backend and frontend dependencies, prepares the database,
   and starts the development services. Use `bin/setup --skip-server` to prepare
   without starting them.
-- `bin/dev` runs Vite and Rails together. If dependencies and the database are
-  already prepared, this is the usual start command.
-- The frontend runs on `http://localhost:5173`; the API runs on port `3000`.
+- `bin/dev` runs Vite and Rails together for frontend hot reload. If dependencies
+  and the database are already prepared, this is the usual start command.
+- The storefront runs on `http://localhost:5173`; API and ActiveAdmin run on port `3000`.
 - Backend settings belong in `server/.env` (start from
   `server/.env.example`). Frontend Vite settings belong in `house/.env` and must
-  use the `VITE_` prefix, such as `VITE_API_URL`.
+  use the `VITE_` prefix; `VITE_PROXY_TARGET` configures the Docker dev proxy.
 - Never commit `.env` files, credentials, or production secrets.
 
 ### Backend commands
@@ -38,7 +38,7 @@ can succeed.
 
 ### Frontend commands
 
-- `cd house && npm run dev` starts Vite by itself.
+- `cd house && npm run dev` starts Vite by itself for frontend-only work.
 - `cd house && npm run lint` checks frontend lint rules.
 - `cd house && npm run lint -- --fix` applies safe lint fixes.
 - `cd house && npm run build` builds the production frontend.

@@ -95,7 +95,9 @@ const gridVariants = {
   }
 };
 
-const Hero = ({ filter, setFilter, sort, setSort, categories, productCount, searchTerm, setSearchTerm }) => {
+const heroImageUrl = import.meta.env.PROD ? '/storefront/portada.png' : '/portada.png';
+
+const Hero = ({ filter, setFilter, sort, setSort, categories, searchTerm, setSearchTerm }) => {
   return (
     <HeroSection
       id="coleccion-semanal"
@@ -105,7 +107,7 @@ const Hero = ({ filter, setFilter, sort, setSort, categories, productCount, sear
       viewport={{ once: true, amount: 0.35 }}
       variants={heroSectionVariants}
     >
-      <HeroImage src="/portada.png" alt="Portada de Inspiration Store" />
+      <HeroImage src={heroImageUrl} alt="Portada de Inspiration Store" />
       <HeroGradient />
       <HeroGlow />
 

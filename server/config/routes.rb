@@ -6,9 +6,35 @@ Rails.application.routes.draw do
   # Collect CSP violation reports sent by the browser (see security_headers.rb).
   post "csp-report", to: "csp_reports#create"
 
-  root to: proc { [ 200, { "Content-Type" => "text/html" }, [ '<body style="background: #020617; color: #f59e0b; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0;"><h1>Inspiration Store API OK</h1></body>' ] ] }
-
   ActiveAdmin.routes(self)
+
+  storefront = ->(_env) do
+    file = Rails.public_path.join("storefront", "index.html")
+    if file.file?
+      [ 200, { "Content-Type" => "text/html; charset=utf-8" }, [ file.read ] ]
+    else
+      [ 503, { "Content-Type" => "text/plain" }, [ "Storefront assets are not installed" ] ]
+    end
+  end
+  if Rails.env.development?
+    root to: redirect("http://localhost:5173/")
+  else
+    root to: storefront
+  end
+
+  # Rails adds Active Storage routes after the application's routes. Keep the
+  # blob endpoints ahead of the SPA catch-all below so image requests are not
+  # answered with the storefront's fallback 404.
+  get "/rails/active_storage/blobs/redirect/:signed_id/*filename",
+      to: "active_storage/blobs/redirect#show"
+  get "/rails/active_storage/blobs/proxy/:signed_id/*filename",
+      to: "active_storage/blobs/proxy#show"
+  get "/rails/active_storage/representations/redirect/:signed_blob_id/:variation_key/*filename",
+      to: "active_storage/representations/redirect#show"
+  get "/rails/active_storage/representations/proxy/:signed_blob_id/:variation_key/*filename",
+      to: "active_storage/representations/proxy#show"
+  get "/rails/active_storage/disk/:encoded_key/*filename",
+      to: "active_storage/disk#show"
 
   namespace :api do
     namespace :v1 do
@@ -58,5 +84,14 @@ Rails.application.routes.draw do
     end
   end
 
-  get "*path", to: proc { [ 204, {}, [] ] }, constraints: lambda { |req| !req.path.start_with?("/rails/") }
+  # Serve React Router URLs while leaving backend and infrastructure paths to
+  # their own routes. This lets a single Rails process host the storefront.
+  get "*path", to: proc { |env|
+    request = ActionDispatch::Request.new(env)
+    if request.path.start_with?("/api/", "/admin", "/cable", "/up", "/rails/", "/assets/", "/storefront/")
+      [ 404, { "Content-Type" => "text/plain" }, [ "Not Found" ] ]
+    else
+      storefront.call(env)
+    end
+  }
 end

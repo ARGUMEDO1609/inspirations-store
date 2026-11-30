@@ -39,6 +39,10 @@ Rails.application.configure do
   config.action_mailer.default_url_options = { host: "127.0.0.1", port: 3000 }
   Rails.application.routes.default_url_options = { host: "127.0.0.1", port: 3000 }
 
+  # The React storefront is served by Rails in development as well as
+  # production, so Action Cable connections originate from the Rails port.
+  config.action_cable.allowed_request_origins = %r{\Ahttps?://(?:localhost|127\.0\.0\.1)(?::\d+)?\z}
+
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
 

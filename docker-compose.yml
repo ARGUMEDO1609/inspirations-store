@@ -1,10 +1,10 @@
-# Development stack — everything runs in Docker with hot reload.
+# Development stack — Vite HMR with Rails API/Admin and PostgreSQL.
 #
 #   docker compose up --build
 #
-# Frontend (Vite + HMR)  -> http://localhost:5173
-# Backend  (Rails API)   -> http://localhost:3000
-# ActiveAdmin            -> http://localhost:3000/admin
+# Storefront (Vite + HMR)         -> http://localhost:5173
+# API + ActiveAdmin               -> http://localhost:3000
+# ActiveAdmin                     -> http://localhost:5173/admin (proxied)
 # PostgreSQL             -> localhost:5432
 #
 # Copy .env.docker.example to .env and fill in the secrets first.
@@ -44,7 +44,6 @@ services:
       DATABASE_NAME: ${DATABASE_NAME:-inspiration_store_development}
       FRONTEND_URL: http://localhost:5173
       BACKEND_URL: http://localhost:3000
-      # Explicit dev origins; overrides any CORS_ORIGINS coming from .env (prod).
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
     ports:
       - "3000:3000"
@@ -62,8 +61,7 @@ services:
       context: ./house
       target: dev
     environment:
-      # The browser reaches the API through the published host port.
-      VITE_API_URL: http://localhost:3000
+      VITE_PROXY_TARGET: http://backend:3000
     ports:
       - "5173:5173"
     volumes:

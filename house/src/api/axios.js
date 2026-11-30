@@ -5,10 +5,16 @@ const defaultApiUrl = () => {
     return 'http://localhost:3000';
   }
 
-  return `${window.location.protocol}//${window.location.hostname}:3000`;
+  if (import.meta.env.DEV) {
+    return window.location.origin;
+  }
+
+  return window.location.origin;
 };
 
-const configuredApiUrl = import.meta.env.VITE_API_URL || defaultApiUrl();
+const configuredApiUrl = import.meta.env.DEV
+  ? defaultApiUrl()
+  : import.meta.env.VITE_API_URL || defaultApiUrl();
 // VITE_API_URL is the API origin, not its versioned path. Normalizing here
 // prevents an accidental /api/v1/api/v1 URL when a deploy variable includes it.
 export const API_URL = configuredApiUrl.replace(/\/api\/v1\/?$/, '').replace(/\/$/, '');

@@ -49,7 +49,7 @@ RUN apt-get update -qq && \
 # Install application gems. There are no vendored gems in this application;
 # copying an optional vendor directory makes remote Docker builds fail when it
 # is absent from the build context.
-COPY Gemfile Gemfile.lock ./
+COPY server/Gemfile server/Gemfile.lock ./
 
 RUN bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
@@ -57,15 +57,23 @@ RUN bundle install && \
     bundle exec bootsnap precompile -j 1 --gemfile
 
 # Install JS deps and build the ActiveAdmin Tailwind stylesheet.
-COPY package.json package-lock.json ./
+COPY server/package.json server/package-lock.json ./
 RUN npm ci
 
-# Copy application code
-COPY . .
+# Install frontend deps separately so the React storefront can be built into
+# this Rails image and served from the same origin as the API.
+COPY house/package.json house/package-lock.json /tmp/house/
+RUN cd /tmp/house && npm ci
 
-# Build ActiveAdmin CSS (app/assets/builds/active_admin.css), then drop node_modules
-# since it is only needed at build time.
-RUN npm run build:css && rm -rf node_modules
+# Copy application code
+COPY server/ .
+COPY house/ /tmp/house/
+
+# Build ActiveAdmin CSS and the React storefront. The built frontend is served
+# from Rails' public directory; neither Node dependency tree is needed at runtime.
+RUN npm run build:css && \
+    cd /tmp/house && npm run build -- --outDir /rails/public/storefront --emptyOutDir && \
+    rm -rf /rails/node_modules /tmp/house
 
 # Precompile bootsnap code for faster boot times.
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495

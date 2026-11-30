@@ -8,7 +8,7 @@ La estructura funcional del proyecto hoy es:
 inspiration-store/
 ├── house/                  # Frontend React
 ├── server/                 # Backend Rails API
-├── bin/dev                 # Arranque conjunto
+├── bin/dev                 # Vite HMR + Rails en desarrollo
 ├── bin/setup               # Setup del proyecto activo
 ├── bin/ci                  # Checks del proyecto activo
 └── legacy/root_rails_app/  # App Rails heredada archivada
@@ -54,3 +54,5 @@ A partir de ahora:
 - trabaja backend en `server/`;
 - usa la raíz solo como punto de entrada del monorepo;
 - trata `legacy/root_rails_app/` como archivo histórico, no como app activa.
+
+`bin/dev` arranca Vite en `localhost:5173` y Rails en `localhost:3000`. Vite reenvía las rutas API, Action Cable, Active Storage y Admin a Rails; así la tienda tiene recarga instantánea y el navegador usa el proxy local. En producción Rails sirve el build estático de React desde el mismo origen.

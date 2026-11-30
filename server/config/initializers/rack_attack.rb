@@ -7,16 +7,14 @@ class Rack::Attack
     # in-process cache would let attackers bypass limits across instances.
     Rack::Attack.cache.store = ActiveSupport::Cache::RedisCacheStore.new(
       url: ENV.fetch("REDIS_URL"),
-      pool_size: 5,
-      pool_timeout: 5
+      pool: { size: 5, timeout: 5 }
     )
   elsif Rails.env.test?
     Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
   else
     Rack::Attack.cache.store = ActiveSupport::Cache::RedisCacheStore.new(
       url: ENV.fetch("REDIS_URL", "redis://localhost:6379/1"),
-      pool_size: 5,
-      pool_timeout: 5
+      pool: { size: 5, timeout: 5 }
     ) rescue ActiveSupport::Cache::MemoryStore.new
   end
 

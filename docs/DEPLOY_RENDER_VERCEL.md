@@ -1,40 +1,26 @@
-# Deploy producción: Vercel + Render
+# Deploy producción: Rails con tienda integrada
 
 ## Arquitectura
 
-- Frontend React/Vite: **Vercel** usando `house/`
-- Backend Rails API: **Render** usando `server/Dockerfile`
-- Base de datos: PostgreSQL administrado
-- Redis: requerido por producción para rate limiting
-- Imágenes/archivos: usar S3/R2 si Active Storage debe persistir
-
-## Vercel
-
-1. Importar repo en Vercel.
-2. Configurar:
-   - Root Directory: `house`
-   - Framework Preset: `Vite`
-   - Build Command: `npm install && npm run build`
-   - Output Directory: `dist`
-3. Variables de entorno:
-   - `VITE_API_URL=https://API_RENDER_HOST`
-   - `VITE_CABLE_URL=wss://API_RENDER_HOST/cable`
-   - Opcional: `VITE_SENTRY_DSN=...`
-4. Deploy.
+- Una aplicación Rails sirve el frontend React compilado, la API, ActiveAdmin y Action Cable.
+- PostgreSQL se mantiene como servicio administrado.
+- Redis/Key Value sigue siendo necesario para rate limiting.
+- Para archivos subidos, usa almacenamiento persistente del proveedor o S3/R2.
 
 ## Render
 
 1. Crear PostgreSQL y copiar `DATABASE_URL`/password.
 2. Crear Redis/Key Value y copiar `REDIS_URL`.
-3. Crear Web Service:
-   - Repo: este repositorio
-   - Root Directory: `server`
-   - Runtime: Docker
-   - Dockerfile: `server/Dockerfile`
-   - Health Check Path: `/up`
-4. Variables de entorno requeridas:
+3. Crear un Web Service desde este repositorio:
+   - Root Directory: raíz del repositorio (vacío).
+   - Runtime: Docker.
+   - Dockerfile Path: `server/Dockerfile`.
+   - Docker Build Context: raíz del repositorio.
+   - Health Check Path: `/up`.
+4. Configurar las variables requeridas:
    - `RAILS_ENV=production`
    - `RACK_ENV=production`
+   - `RAILS_SERVE_STATIC_FILES=true`
    - `SECRET_KEY_BASE=<openssl rand -hex 64>`
    - `DEVISE_JWT_SECRET_KEY=<openssl rand -hex 64>`
    - `DATABASE_URL=<postgresql://...>`
@@ -45,32 +31,26 @@
    - `WOMPI_EVENT_SECRET=<prod event secret>`
    - `WOMPI_CURRENCY=COP`
    - `WOMPI_FAKE_MODE=false`
-   - `FRONTEND_URL=https://APP_VERCEL_HOST`
-   - `BACKEND_URL=https://API_RENDER_HOST`
-   - `APP_HOST=API_RENDER_HOST`
-   - `CORS_ORIGINS=https://APP_VERCEL_HOST`
+   - `FRONTEND_URL=https://APP_HOST`
+   - `BACKEND_URL=https://APP_HOST`
+   - `APP_HOST=APP_HOST` (solo hostname, sin protocolo)
+   - `CORS_ORIGINS=https://APP_HOST`
    - `SOLID_QUEUE_IN_PUMA=1`
-5. Deploy el servicio.
+5. Desplegar. El build de Rails compila también `house/` dentro de la imagen.
 
-## Postdeploy
+## Verificación
 
-1. Verificar backend:
-   - `https://API_RENDER_HOST/up`
-   - `https://API_RENDER_HOST/api/v1/health`
-2. Actualizar Vercel con la URL real de Render y hacer redeploy del frontend.
-3. Configurar Wompi webhook:
-   - `https://API_RENDER_HOST/api/v1/webhooks/wompi`
-4. Probar:
-   - signup/login
-   - catálogo
-   - carrito
-   - checkout
-   - webhook Wompi
-   - admin en `/admin`
+- Tienda: `https://APP_HOST/`
+- Health: `https://APP_HOST/up` y `https://APP_HOST/api/v1/health`
+- Admin: `https://APP_HOST/admin`
+- Configurar Wompi webhook: `https://APP_HOST/api/v1/webhooks/wompi`
+- Revisar signup/login, catálogo, carrito, checkout, webhook y Action Cable.
 
-## Notas importantes
+El frontend usa el mismo origen para API y WebSocket. El plan de Vercel deja de ser necesario para servir la tienda.
 
-- `APP_VERCEL_HOST` y `API_RENDER_HOST` van sin protocolo en `APP_HOST`, pero con `https://` en `FRONTEND_URL`, `BACKEND_URL` y `CORS_ORIGINS`.
-- No commitear secretos reales en Markdown ni `.env`.
-- Si Render no permite crear automáticamente las bases `cache`, `queue` y `cable`, hay que ajustar la configuración multi-database antes del primer deploy.
-- Para persistencia real de imágenes, configurar S3/R2; el filesystem del servicio no debe usarse como storage permanente.
+## Notas
+
+- Las URLs permitidas deben incluir `https://` en `FRONTEND_URL` y `CORS_ORIGINS`; `APP_HOST` lleva el hostname sin protocolo.
+- No guardar secretos reales en Markdown ni `.env`.
+- Si el proveedor no permite crear automáticamente las bases `cache`, `queue` y `cable`, ajustar la configuración de multi-database antes del primer deploy.
+- No confiar en el disco efímero del servicio para archivos de Active Storage.

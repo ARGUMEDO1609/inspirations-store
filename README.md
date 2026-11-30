@@ -5,8 +5,8 @@ Repositorio principal de `Inspiration Store`.
 ## Estructura activa
 
 - `house/`: frontend en React + Vite + Tailwind.
-- `server/`: backend API en Rails 8 + PostgreSQL + JWT + ActiveAdmin + Action Cable.
-- `bin/dev`: arranque conjunto de frontend y backend.
+- `server/`: aplicación Rails 8 con API, PostgreSQL, JWT, ActiveAdmin y Action Cable; en producción sirve también el build React.
+- `bin/dev`: arranca Vite con recarga instantánea y Rails para API/Admin en desarrollo.
 
 ## Cómo correr el proyecto en desarrollo
 
@@ -39,18 +39,18 @@ El flujo activo del proyecto está en:
 
 ## Arquitectura y enfoque
 
-- `server/`: API Rails 8 con PostgreSQL, JWT, Pundit y ActiveAdmin. Expone `api/v1` y maneja pagos vía Wompi, está sincronizado con Action Cable y centraliza errores mediante `ApiResponses`.
-- `house/`: frontend React + Vite + Tailwind que consume el API, reconcilia el carrito y muestra la experiencia completa (catalogación, checkout y páginas de pedidos). Desde el último ciclo se reforzó el banner global de estado de red y la carga de colecciones para minimizar errores de conexión.
+- `server/`: aplicación Rails 8 con PostgreSQL, JWT, Pundit, ActiveAdmin, Action Cable y pagos Wompi. Expone `api/v1`, centraliza errores mediante `ApiResponses` y sirve la tienda compilada.
+- `house/`: frontend React + Vite + Tailwind. Vite da recarga instantánea en desarrollo y reenvía las peticiones de API/Action Cable a Rails. En producción, Rails sirve el build compilado de la tienda.
 
 ## Documentación clave
 
-- `docs/DEPLOYMENT.md`: checklist de variables, despliegues y mantenimiento de logs/secretos tanto del backend como del frontend (`bin/thrust` se usa para empujar la UI).
+- `docs/DEPLOYMENT.md`: checklist de despliegue y variables para la aplicación integrada.
 - `docs/api-validation-and-errors.md`: formato estándar de errores JSON y validaciones críticas (`Order`, `CartItem`, `Product`, `Address`, `User`, etc.).
 - `TASKS.md`: tablero vivo con el estado del flujo de compra, mejoras de admin, testing y preparación de producción; actualízalo cada vez que completes fases grandes.
 
 ## Pruebas, arranque y QA
 
-- `bin/dev`: levanta `house` y `server` en paralelo para desarrollo local.
+- `bin/dev`: levanta Vite en el puerto 5173 y Rails en el 3000; usa `http://localhost:5173` para la tienda.
 - `bin/setup`: instala dependencias, prepara DB y paquetes para ambos lados.
 - `bin/ci`: corre `bundle exec rspec`, lint del backend, `npm run lint` y `npm run build`. Ideal antes de cualquier push o release.
 

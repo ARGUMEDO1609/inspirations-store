@@ -13,6 +13,12 @@
 # Ignore all default key files.
 /config/master.key
 /config/credentials/*.key
+/server/config/master.key
+/server/config/credentials/*.key
+
+# Frontend and backend environment files.
+/server/.env*
+/house/.env*
 
 # Ignore all logfiles and tempfiles.
 /log/*
@@ -32,9 +38,15 @@
 
 # Ignore assets.
 /node_modules/
+/house/node_modules/
+/server/node_modules/
+/house/dist/
+/house/.vite/
 /app/assets/builds/*
 !/app/assets/builds/.keep
 /public/assets
+/server/public/assets/
+/server/public/storefront/
 
 # Ignore CI service files.
 /.github
