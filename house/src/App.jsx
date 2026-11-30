@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, Suspense, lazy } from 'react';
-import { Routes, Route, Link } from 'react-router-dom';
+import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import { ShoppingCart, User, LogOut, Loader2, X } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -25,6 +25,20 @@ const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Orders = lazy(() => import('./pages/Orders'));
 const PaymentResult = lazy(() => import('./pages/PaymentResult'));
+
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    root.style.scrollBehavior = previousScrollBehavior;
+  }, [pathname]);
+
+  return null;
+};
 
 const NotificationListener = ({ children }) => {
   const { toast } = useToast();
@@ -301,6 +315,7 @@ const App = () => {
 
   return (
     <NetworkStatusProvider>
+      <ScrollToTop />
       <CartCountProvider>
         <CartNotificationProvider>
           <ToastProvider>
