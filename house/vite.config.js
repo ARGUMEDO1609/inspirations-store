@@ -3,12 +3,13 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const { VITE_PROXY_TARGET } = loadEnv(mode, '.', 'VITE_')
+  const { VITE_PROXY_TARGET, VITE_ASSET_BASE } = loadEnv(mode, '.', 'VITE_')
   const proxyTarget = VITE_PROXY_TARGET || 'http://127.0.0.1:3000'
+  const assetBase = VITE_ASSET_BASE || (mode === 'production' ? '/storefront/' : '/')
 
   return {
-    // Rails serves production assets from public/storefront; Vite dev serves `/`.
-    base: mode === 'production' ? '/storefront/' : '/',
+    // Rails defaults to /storefront/; standalone hosts such as Vercel set VITE_ASSET_BASE=/.
+    base: mode === 'production' ? assetBase : '/',
     plugins: [react()],
     server: {
       host: '0.0.0.0',

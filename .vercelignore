@@ -1,0 +1,9 @@
+# This project serves only the React storefront from house/.
+# Exclude backend, legacy app, credentials, and local runtime data from uploads.
+/*
+!/house
+!/house/**
+!/house/.vercelignore
+/house/.env*
+/house/dist
+/house/node_modules

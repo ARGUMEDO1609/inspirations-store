@@ -95,7 +95,7 @@ const gridVariants = {
   }
 };
 
-const heroImageUrl = import.meta.env.PROD ? '/storefront/portada.png' : '/portada.png';
+const heroImageUrl = `${import.meta.env.BASE_URL}portada.png`;
 
 const Hero = ({ filter, setFilter, sort, setSort, categories, searchTerm, setSearchTerm }) => {
   return (
